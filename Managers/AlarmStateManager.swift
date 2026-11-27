@@ -114,7 +114,9 @@ class AlarmStateManager: ObservableObject {
             motionTriggerEnabled: settings.motionTriggerEnabled,
             lidAngleTriggerEnabled: settings.lidAngleTriggerEnabled,
             autoArmOnScreenLock: settings.autoArmOnScreenLock,
-            exitDelay: settings.exitDelay
+            exitDelay: settings.exitDelay,
+            // Read live: the published flag lags by up to a poll.
+            inputAccess: InputMonitor.hasAccessibilityPermission() ? .granted : .missing
         )
     }
 
@@ -215,6 +217,8 @@ extension AlarmStateManager: AlarmHardware {
         TrustedDevicesConfigWindowController.shared.close()
         DeviceScannerWindowController.shared.close()
     }
+
+    func requestInputAccess() { InputMonitor.requestAccessibilityPermission() }
 
     func startInputMonitoring() -> Bool {
         inputMonitor.startMonitoring()

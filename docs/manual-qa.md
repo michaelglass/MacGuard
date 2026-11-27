@@ -27,6 +27,7 @@ The build is now signed with your Apple Development certificate and hardened run
 
 - [ ] Settings → Permissions shows Accessibility and Bluetooth as Granted. If not, grant them; Accessibility may need removing and re-adding under Privacy & Security.
 - [ ] Input monitoring works: arm, move the mouse, and the countdown starts. A dead trigger after reinstalling almost always means Accessibility needs re-granting. If System Settings shows MacGuard on but the menu still says "Accessibility required", the grant belongs to an older build: remove MacGuard from the list with – and add it again (or run `tccutil reset Accessibility com.shenglong.macguard`).
+- [ ] Without Accessibility, Arm MacGuard does nothing but show the system's Accessibility prompt, and the Event Log says "Can't arm - MacGuard needs Accessibility access". It doesn't sit through the exit delay first.
 - [ ] The "Accessibility required" notice follows the permission live, within a second, with no relaunch: turn MacGuard off in Privacy & Security → Accessibility and the notice appears; turn it back on and it goes away.
 - [ ] Camera (if Intruder Photo is on) and Mail/Messages automation (if those channels are on) prompt again or still work.
 - [ ] Settings → About → Check for Updates says you're up to date and shows no error. The feed is this fork's `appcast.xml`, which is empty for now.

@@ -9,7 +9,8 @@ protocol AlarmHardware: AnyObject {
     func prepareAudio()
     func lockScreen()
     func closeConfigWindows()
-    /// false = no Accessibility permission
+    func requestInputAccess()
+    /// false = the event tap couldn't be created
     func startInputMonitoring() -> Bool
     func startSystemMonitors()
     func stopMonitors()
@@ -86,6 +87,7 @@ final class AlarmRuntime {
         case .prepareAudio: hardware.prepareAudio()
         case .lockScreen: hardware.lockScreen()
         case .closeConfigWindows: hardware.closeConfigWindows()
+        case .requestInputAccess: hardware.requestInputAccess()
         case .scheduleArmingDelay(let delay):
             // Cancelled on reschedule or stand-down, so a stale delay can't arm a later session early.
             armingDelay?.cancel()

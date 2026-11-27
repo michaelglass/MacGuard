@@ -43,6 +43,21 @@ final class AlarmMachineTests: XCTestCase {
         XCTAssertTrue(update(.idle, .armRequested(auto: false), .fixture(autoLock: true)).effects.contains(.lockScreen))
     }
 
+    func testArmWithoutInputAccessIsRefusedUpFrontAndAsksForIt() {
+        for auto in [false, true] {
+            let (state, effects) = update(.idle, .armRequested(auto: auto), .fixture(inputAccess: .missing))
+            XCTAssertEqual(state, .idle)
+            XCTAssertEqual(
+                effects, [.requestInputAccess, .log(.armed, "Can't arm - MacGuard needs Accessibility access")])
+        }
+    }
+
+    func testInputMonitoringFailingDespiteAccessSaysSo() {
+        let (state, effects) = update(arming(.noDepartures), .inputMonitoringStarted(false))
+        XCTAssertEqual(state, .idle)
+        XCTAssertTrue(effects.contains(.log(.disarmed, "Failed to arm - couldn't start input monitoring")))
+    }
+
     func testSecondArmRequestIsIgnored() {
         XCTAssertTrue(update(arming(.noDepartures), .armRequested(auto: false)).effects.isEmpty)
         XCTAssertTrue(update(.armed(.noDepartures), .armRequested(auto: false)).effects.isEmpty)

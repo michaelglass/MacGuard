@@ -580,13 +580,7 @@ UI updates: Status → "Granted" (green checkmark)
 ## Error Handling
 
 ### Permission Errors
-```swift
-// Accessibility permission denied
-if !hasAccessibilityPermission {
-    print("Accessibility permission required for input monitoring")
-    // Show alert in UI, disable arming
-}
-```
+Accessibility is polled every second for the menu's "Accessibility required" notice. `AlarmMachine` also gets it in `AlarmEnvironment.inputAccess`, read live at each update. Without it, an arm request (manual or automatic) stays idle, logs "Can't arm - MacGuard needs Accessibility access", and emits `.requestInputAccess` to show the system prompt.
 
 ### Monitor Errors
 ```swift

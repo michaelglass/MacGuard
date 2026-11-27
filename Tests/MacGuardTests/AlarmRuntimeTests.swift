@@ -10,7 +10,7 @@ import XCTest
 @MainActor
 private final class FakeHardware: AlarmHardware {
     enum Call: Equatable {
-        case prepareAudio, lockScreen, closeConfigWindows, startInputMonitoring
+        case prepareAudio, lockScreen, closeConfigWindows, requestInputAccess, startInputMonitoring
         case startSystemMonitors, stopMonitors, resumeIdleScanning, stopIdleScanning
         case showOverlay, hideOverlay, playAlarm, stopAlarm
         case persistArmedMarker(ArmSession)
@@ -19,14 +19,15 @@ private final class FakeHardware: AlarmHardware {
 
     var calls: [Call] = []
     var logs: [String] = []
-    var accessibilityGranted = true
+    var tapStarts = true
 
     func prepareAudio() { calls.append(.prepareAudio) }
     func lockScreen() { calls.append(.lockScreen) }
     func closeConfigWindows() { calls.append(.closeConfigWindows) }
+    func requestInputAccess() { calls.append(.requestInputAccess) }
     func startInputMonitoring() -> Bool {
         calls.append(.startInputMonitoring)
-        return accessibilityGranted
+        return tapStarts
     }
     func startSystemMonitors() { calls.append(.startSystemMonitors) }
     func stopMonitors() { calls.append(.stopMonitors) }
@@ -133,8 +134,8 @@ final class AlarmRuntimeTests: XCTestCase {
         XCTAssertEqual(events, [.armed(auto: false)])
     }
 
-    func testMissingPermissionStandsDownThroughTheFeedbackLoop() {
-        hardware.accessibilityGranted = false
+    func testATapThatWontStartStandsDownThroughTheFeedbackLoop() {
+        hardware.tapStarts = false
         armFully()
         XCTAssertEqual(runtime.state, .idle)
         XCTAssertTrue(hardware.calls.contains(.stopMonitors))

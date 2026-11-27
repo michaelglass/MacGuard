@@ -40,6 +40,7 @@ extension AlarmMachine {
     enum Msg {
         case armRequested(auto: Bool)
         case armingDelayElapsed
+        /// false only if the event tap failed (access was checked when arming).
         case inputMonitoringStarted(Bool)
         case cancelArming
         case authenticated(OwnerAuthentication)
@@ -76,6 +77,11 @@ enum AutoArm: Equatable {
     }
 }
 
+/// Whether macOS lets MacGuard watch input (Accessibility), read at each update.
+enum InputAccess: Equatable {
+    case granted, missing
+}
+
 /// Snapshot of parsed settings the machine decides on.
 struct AlarmEnvironment {
     /// The runtime's clock at this update.
@@ -89,6 +95,7 @@ struct AlarmEnvironment {
     var lidAngleTriggerEnabled: Bool
     var autoArmOnScreenLock: Bool
     var exitDelay: ExitDelay
+    var inputAccess: InputAccess
 }
 
 extension AlarmMachine {
@@ -97,6 +104,8 @@ extension AlarmMachine {
         case prepareAudio
         case lockScreen
         case closeConfigWindows
+        /// Show the system's Accessibility prompt.
+        case requestInputAccess
         case scheduleArmingDelay(ExitDelay)
         case startInputMonitoring
         case startSystemMonitors
@@ -162,6 +171,12 @@ enum AlarmMachine {
         case .armRequested(let auto):
             switch state {
             case .idle:
+                // Refused here, not after the exit delay: arming can't succeed without it.
+                guard env.inputAccess == .granted else {
+                    return (
+                        .idle, [.requestInputAccess, .log(.armed, "Can't arm - MacGuard needs Accessibility access")]
+                    )
+                }
                 var effects: [Effect] = [.closeConfigWindows, .prepareAudio]
                 if env.autoLockOnArm { effects.append(.lockScreen) }
                 effects.append(.scheduleArmingDelay(env.exitDelay))
@@ -180,10 +195,10 @@ enum AlarmMachine {
                 return (state, [])
             }
 
-        case .inputMonitoringStarted(let granted):
+        case .inputMonitoringStarted(let started):
             switch state {
             case .arming(let session, _, let origin):
-                guard granted else { return standDown("Failed to arm - accessibility permission denied", env) }
+                guard started else { return standDown("Failed to arm - couldn't start input monitoring", env) }
                 return (
                     .armed(session),
                     [

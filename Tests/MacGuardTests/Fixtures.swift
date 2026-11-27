@@ -20,14 +20,15 @@ extension AlarmEnvironment {
         motion: Bool = true,
         lidAngle: Bool = true,
         lockArms: Bool = false,
-        exitDelay: ExitDelay = .s1
+        exitDelay: ExitDelay = .s1,
+        inputAccess: InputAccess = .granted
     ) -> AlarmEnvironment {
         AlarmEnvironment(
             now: now, countdown: Countdown(seconds: countdown), autoLockOnArm: autoLock,
             autoArm: autoArm,
             usbTriggerEnabled: usb, networkTriggerEnabled: network,
             motionTriggerEnabled: motion, lidAngleTriggerEnabled: lidAngle,
-            autoArmOnScreenLock: lockArms, exitDelay: exitDelay
+            autoArmOnScreenLock: lockArms, exitDelay: exitDelay, inputAccess: inputAccess
         )
     }
 }

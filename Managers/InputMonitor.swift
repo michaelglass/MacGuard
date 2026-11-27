@@ -80,13 +80,8 @@ class InputMonitor {
     // MARK: - Monitoring
 
     /// Start monitoring input events
-    /// - Returns: true if monitoring started successfully, false if permission denied
+    /// - Returns: false if the event tap couldn't be created (e.g. no Accessibility permission)
     func startMonitoring() -> Bool {
-        guard Self.hasAccessibilityPermission() else {
-            Self.requestAccessibilityPermission()
-            return false
-        }
-
         guard tap == nil else { return true }
 
         // The tap's source runs on the main run loop, so callbacks arrive on main.
