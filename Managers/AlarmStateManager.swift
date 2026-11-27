@@ -11,7 +11,9 @@ class AlarmStateManager: ObservableObject {
     // MARK: - Published Properties
 
     @Published private(set) var state: AlarmState = .idle
-    @Published var hasAccessibilityPermission = false
+    /// Mirrors AXIsProcessTrusted(); polled for the app's lifetime, since the grant can
+    /// appear, be revoked, or go stale (a rebuild with a new signature) at any time.
+    @Published private(set) var hasAccessibilityPermission = InputMonitor.hasAccessibilityPermission()
 
     // MARK: - Public Managers (for UI access)
 
@@ -21,7 +23,6 @@ class AlarmStateManager: ObservableObject {
 
     // MARK: - Private Properties
 
-    private var permissionCheckTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let inputMonitor = InputMonitor()
     private let sleepMonitor = SleepMonitor()
@@ -60,8 +61,11 @@ class AlarmStateManager: ObservableObject {
         audioManager.onRecordRestore = { restore in
             MainActor.assumeIsolated { TamperGuard.shared.record(restore) }
         }
-        checkPermissions()
-        startPermissionPolling()
+        Timer.publish(every: 1.0, on: .main, in: .common)
+            .autoconnect()
+            .map { _ in InputMonitor.hasAccessibilityPermission() }
+            .removeDuplicates()
+            .assign(to: &$hasAccessibilityPermission)
 
         // Always observed (an idle-time signal); the machine decides whether it arms.
         DistributedNotificationCenter.default().addObserver(
@@ -87,38 +91,9 @@ class AlarmStateManager: ObservableObject {
             .store(in: &cancellables)
     }
 
-    /// Check current accessibility permission status
-    func checkPermissions() {
-        hasAccessibilityPermission = InputMonitor.hasAccessibilityPermission()
-        // Stop polling once permission is granted
-        if hasAccessibilityPermission {
-            stopPermissionPolling()
-        }
-    }
-
-    /// Start polling for permission changes (when permission not yet granted)
-    private func startPermissionPolling() {
-        guard !hasAccessibilityPermission else { return }
-        permissionCheckTimer?.invalidate()
-        permissionCheckTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let strongSelf = self else { return }
-            Task { @MainActor in
-                strongSelf.checkPermissions()
-            }
-        }
-    }
-
-    /// Stop permission polling
-    private func stopPermissionPolling() {
-        permissionCheckTimer?.invalidate()
-        permissionCheckTimer = nil
-    }
-
     /// Request accessibility permission from user
     func requestAccessibilityPermission() {
         InputMonitor.requestAccessibilityPermission()
-        // Start polling for permission changes (user may grant in System Preferences)
-        startPermissionPolling()
     }
 
     // MARK: - Machine
@@ -242,9 +217,7 @@ extension AlarmStateManager: AlarmHardware {
     }
 
     func startInputMonitoring() -> Bool {
-        let started = inputMonitor.startMonitoring()
-        hasAccessibilityPermission = started
-        return started
+        inputMonitor.startMonitoring()
     }
 
     func startSystemMonitors() {
