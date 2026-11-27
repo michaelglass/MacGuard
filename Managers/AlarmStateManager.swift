@@ -61,7 +61,7 @@ class AlarmStateManager: ObservableObject {
         audioManager.onRecordRestore = { restore in
             MainActor.assumeIsolated { TamperGuard.shared.record(restore) }
         }
-        Timer.publish(every: 1.0, on: .main, in: .common)
+        Timer.publish(every: 1.0, tolerance: 0.5, on: .main, in: .common)
             .autoconnect()
             .map { _ in InputMonitor.hasAccessibilityPermission() }
             .removeDuplicates()
